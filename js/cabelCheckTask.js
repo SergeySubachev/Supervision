@@ -79,7 +79,8 @@ class CabelCheckTask extends TaskBase {
         this.cabelCoverCheckTest = new CabelPartCheckTest(coverSatisfy);
         this.tests.push(this.cabelCoverCheckTest);
 
-        //п. 10.2.1, 10.2.3: во взрывоопасных зонах всех классов - кабели, не распространяющие горение (исполнение «нг»)
+        //СП 423 п. 10.2.1, 10.2.3: во взрывоопасных зонах всех классов - кабели, не распространяющие горение (исполнение «нг»);
+        //ФЗ-123 ст. 82 ч. 8: кабели, прокладываемые открыто, должны быть не распространяющими горение
         this.cabelFireCheckTest = new CabelPartCheckTest(this.cabelFireTest.correctOptionObject == Fire_нет ? isNotSatisfy : isSatisfy);
         this.tests.push(this.cabelFireCheckTest);
 

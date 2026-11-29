@@ -56,7 +56,7 @@ class WireCheckTask extends TaskBase {
         div.appendChild(caption);
 
         const pClassZone = document.createElement("p");
-        pClassZone.innerHTML = "Класс зоны: П-IIа.";
+        pClassZone.innerHTML = "Класс зоны: П-IIа (по ПУЭ и ФЗ-123).";
         div.appendChild(pClassZone);
 
         const pMarking = document.createElement("p");
