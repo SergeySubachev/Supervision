@@ -45,6 +45,28 @@ const OuterCover_Шв = new CabelPart("Шв", "поливинилхлоридн�
 const OuterCover_н = new CabelPart("н", "негорючий (негорючий состав, пряжа из штапельрованного стекловолокна)");
 const OuterCover_Г = new CabelPart("Г", "без наружного покрова");
 
+//вид изоляции и допустимые оболочки (учебное пособие 2014 г., табл. 2.2; так же расшифровывает CableMarking)
+const ISOLATE_PAPER = [Isolate_Б, Isolate_Ц, Isolate__В];
+const ISOLATE_RUBBER = [Isolate_Р];
+const ISOLATE_PE = [Isolate_П, Isolate_Пс, Isolate_Пв, Isolate_Пвс];
+function AllowedCovers(isolate) {
+    if (ISOLATE_PAPER.includes(isolate)) return [Cover_А, Cover_С];
+    if (ISOLATE_RUBBER.includes(isolate)) return [Cover_В, Cover_С, Cover_Н];
+    return [Cover_А, Cover_СТ, Cover_В, Cover_П];
+}
+
+//исполнение по пожарной безопасности (ГОСТ Р 53315-2009, ГОСТ 31565-2012); marks - варианты обозначения
+const Fire_нет = new CabelPart([""], "без исполнения «нг»");
+const Fire_нг = new CabelPart(["нг", "нг(А)", "нг(В)"], "не распространяющий горение при групповой прокладке");
+const Fire_LS = new CabelPart(["нг-LS", "нг(А)-LS", "нг(В)-LS"], "не распространяющий горение при групповой прокладке, с пониженным дымо- и газовыделением");
+const Fire_FRLS = new CabelPart(["нг-FRLS", "нг(А)-FRLS"], "огнестойкий, не распространяющий горение при групповой прокладке, с пониженным дымо- и газовыделением");
+
+//задать правильный вариант теста (для генерации кабелей современной конструкции)
+function SetCorrectOption(test, optionObject) {
+    test.correctOptionObject = optionObject;
+    test.correctOption = optionObject.description;
+}
+
 class CabelThreadTest extends OneInManySelectTest {
     correctOptionObject;
 
@@ -86,7 +108,7 @@ class CabelIsolateTest extends OneInManySelectTest {
 class CabelCoverTest extends OneInManySelectTest {
     correctOptionObject;
 
-    constructor() {
+    constructor(allowedObjects = null) {
         let optionsObjects = [
             Cover_А,
             Cover_СТ,
@@ -99,7 +121,7 @@ class CabelCoverTest extends OneInManySelectTest {
             return item.description;
         })
         super("", options, null, "???");
-        this.correctOptionObject = RandomSelectOne(optionsObjects);
+        this.correctOptionObject = RandomSelectOne(allowedObjects ?? optionsObjects);
         this.correctOption = this.correctOptionObject.description;
     }
 }
@@ -161,6 +183,26 @@ class CabelOuterCoverTest extends OneInManySelectTest {
         super("", options, null, "???");
         this.correctOptionObject = RandomSelectOne(optionsObjects);
         this.correctOption = this.correctOptionObject.description;
+    }
+}
+
+class CabelFireTest extends OneInManySelectTest {
+    correctOptionObject;
+    mark = "";
+
+    //canBeFireproof - конструкция, которая бывает в исполнении «нг» (без бумажной изоляции, горючих оболочек и покровов)
+    constructor(canBeFireproof) {
+        let optionsObjects = [Fire_нет, Fire_нг, Fire_LS, Fire_FRLS];
+        let options = optionsObjects.map(function(item) {
+            return item.description;
+        })
+        super("", options, null, "???");
+        if (canBeFireproof && Math.random() < 0.7)
+            this.correctOptionObject = RandomSelectOne([Fire_нг, Fire_LS, Fire_FRLS]);
+        else
+            this.correctOptionObject = Fire_нет;
+        this.correctOption = this.correctOptionObject.description;
+        this.mark = RandomSelectOne(this.correctOptionObject.marks);
     }
 }
 
