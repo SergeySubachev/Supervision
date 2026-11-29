@@ -1,11 +1,27 @@
-﻿class DeviceMarkingTask extends TaskBase {
+﻿//Виды взрывозащиты по уровням (СП 423, табл. 5.3; ГОСТ 31610.0-2019).
+//Современная маркировка: уровень + Ex + виды с буквой уровня + подгруппа + Т-класс + EPL, например "1Ex db eb IIB T4 Gb".
+//Старая маркировка (ГОСТ 30852.0-2002 и ранее) - без пробелов и EPL, например "1ExdIIBT4"; генерируется только для уровней 0 и 1.
+const MODERN_TYPES = [
+    ["ia", "ma"],
+    ["db", "eb", "ib", "mb", "pxb", "pyb", "ob", "q"],
+    ["ec", "ic", "mc", "pzc"]
+];
+const OLD_TYPES = [
+    ["ia"],
+    ["d", "e", "ib", "p", "o", "q"]
+];
+const EPL_BY_LEVEL = ["Ga", "Gb", "Gc"];
+const OLD_MARKING_SHARE = 0.2;
+
+class DeviceMarkingTask extends TaskBase {
     marking = "";
 
     constructor() {
         super();
 
-        //уровень
-        const level = Math.round(Math.random() * 2);
+        //формат и уровень
+        const isOld = Math.random() < OLD_MARKING_SHARE;
+        const level = isOld ? RandomSelectOne([0, 1]) : RandomSelectOne([0, 1, 2]);
         this.tests.push(new OneInManySelectTest(
             "",
             [0, 1, 2].map(function(v) {
@@ -15,30 +31,20 @@
             "Уровень взрывозащиты..."
         ))
 
-        //вид(ы)
-        let allTypes = [];
-        switch (level) {
-            case 0:
-                allTypes = ["d", "ia", "p", "o", "q", "s"]
-                break;
-            case 1:
-                allTypes = ["d", "ib", "p", "o", "q", "s"]
-                break;
-            case 2:
-                allTypes = ["d", "ic", "e", "p", "o", "q", "s"]
-                break;
-        }
-        const n = 1 + Math.round(Math.random()); //1 или 2 вида
-        const selectedTypes = RandomSelect(allTypes, n);
+        //вид(ы): для уровня 0 - один вид, для уровней 1 и 2 - один или два
+        const allTypes = isOld ? OLD_TYPES[level] : MODERN_TYPES[level];
+        const n = level == 0 ? 1 : 1 + Math.round(Math.random());
+        //два вида - только из часто сочетаемых d, e, i, m (например, "db eb", "eb ib")
+        const typesForSelect = n == 2 ? allTypes.filter(t => "deim".includes(t.charAt(0))) : allTypes;
+        const selectedTypes = RandomSelect(typesForSelect, n);
+
         let selectedTypesStrings = [];
-        for (let i = 0; i < selectedTypes.length; i++) {
-            selectedTypesStrings.push(TypeToString(selectedTypes[i]));
+        for (const t of selectedTypes) {
+            const s = TypeToString(t);
+            if (!selectedTypesStrings.includes(s))
+                selectedTypesStrings.push(s);
         }
-        const allOpts = ["d", "ic", "e", "p", "o", "q", "s"];
-        let allOptsStrings = [];
-        for (let i = 0; i < allOpts.length; i++) {
-            allOptsStrings.push(TypeToString(allOpts[i]));
-        }
+        const allOptsStrings = ["d", "e", "i", "m", "p", "o", "q"].map(TypeToString);
 
         this.tests.push(new ManyInManyTest(
             "Вид(ы) взрывозащиты:",
@@ -46,9 +52,10 @@
             selectedTypesStrings
         ));
 
-        //группа/подгруппа
-        const allGroups = ["II", "IIA", "IIB", "IIC"];
-        const selectedGroup = allGroups[Math.round(Math.random() * (allGroups.length - 1))];
+        //группа/подгруппа: для видов d и i подгруппа обязательна
+        const needSubgroup = selectedTypes.some(t => t.charAt(0) == "d" || t.charAt(0) == "i");
+        const allGroups = needSubgroup ? ["IIA", "IIB", "IIC"] : ["II", "IIA", "IIB", "IIC"];
+        const selectedGroup = RandomSelectOne(allGroups);
         let correctGroups = [];
         switch (selectedGroup) {
             case "IIA":
@@ -70,33 +77,18 @@
 
         //температурный класс
         const allTemps = ["T1", "T2", "T3", "T4", "T5", "T6"];
-        const selectedTemp = allTemps[Math.round(Math.random() * (allTemps.length - 1))];
-        let correctTemps = [];
-        switch (selectedTemp) {
-            case "T1":
-                correctTemps = ["T1"]; break;
-            case "T2":
-                correctTemps = ["T1", "T2"]; break;
-            case "T3":
-                correctTemps = ["T1", "T2", "T3"]; break;
-            case "T4":
-                correctTemps = ["T1", "T2", "T3", "T4"]; break;
-            case "T5":
-                correctTemps = ["T1", "T2", "T3", "T4", "T5"]; break;
-            case "T6":
-                correctTemps = ["T1", "T2", "T3", "T4", "T5", "T6"]; break;
-        }
+        const selectedTemp = RandomSelectOne(allTemps);
+        const correctTemps = allTemps.slice(0, allTemps.indexOf(selectedTemp) + 1);
         this.tests.push(new ManyInManyTest(
             "Является взрывозащищенным для взрывоопасных смесей групп(ы):",
-            ["T1", "T2", "T3", "T4", "T5", "T6"],
+            allTemps,
             correctTemps
         ))
 
-        let typesMarking = "";
-        for (var i = 0; i < selectedTypes.length; i++) {
-            typesMarking += selectedTypes[i];
-        }
-        this.marking = `${level}Ex${typesMarking}${selectedGroup}${selectedTemp}`;
+        if (isOld)
+            this.marking = `${level}Ex${selectedTypes.join("")}${selectedGroup}${selectedTemp}`;
+        else
+            this.marking = `${level}Ex ${selectedTypes.join(" ")} ${selectedGroup} ${selectedTemp} ${EPL_BY_LEVEL[level]}`;
     }
 
     GetHtmlElement() {

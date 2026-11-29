@@ -6,7 +6,7 @@
 
         for (let i = 0; i < tasksCount; i++) {
             //класс зоны
-            const classZone = RandomSelectOne(["1а", "1г", "2а", "2г"]);
+            const classZone = RandomSelectOne(["1а", "2а", "2г"]);
 
             //категория, группа
             const categoryAndGroupTask = RandomSelectOne(CategoryAndGroupTasks);

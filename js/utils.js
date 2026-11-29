@@ -34,24 +34,23 @@ function LevelToString(level) {
     }
 }
 
+//вид взрывозащиты по первой букве обозначения (d, db, ia, pxb и т.п.)
 function TypeToString(type) {
-    switch (type) {
+    switch (type.charAt(0)) {
         case "d":
             return "взрывонепроницаемая оболочка";
-        case "ia":
-        case "ib":
-        case "ic":
+        case "i":
             return "искробезопасная электрическая цепь";
         case "e":
-            return "повышенная надежность против взрыва";
+            return "повышенная защита вида «e»";
+        case "m":
+            return "герметизация компаундом";
         case "p":
             return "заполнение или продувка оболочки под избыточным давлением защитным газом";
         case "o":
             return "масляное заполнение оболочки с токоведущими частями";
         case "q":
             return "кварцевое заполнение оболочки с токоведущими частями";
-        case "s":
-            return "специальный вид взрывозащиты";
         default:
             alert("Ошибка TypeToString");
     }
