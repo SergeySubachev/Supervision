@@ -20,7 +20,9 @@ class DeviceCheckTask extends TaskBase {
         this.substanceGroup = substanceGroup;
         this.deviceName = deviceName;
 
-        //соответствие уровня
+        //соответствие уровня (классы зон по ФЗ-123 и СП 423)
+        //СП 423 табл. 5.2: зоны 1а, 1г - Ga или Gb (уровни 0, 1); зоны 2а, 2б, 2г - Ga, Gb или Gc (уровни 0, 1, 2)
+        //СП 423 п. 11.2: переносные светильники в зонах 1а, 1г, 2а - Gb, в зонах 2б, 2г - Gc
         let levelCorrectOption = "";
         if (deviceLevel == LevelToString(0) || deviceLevel == LevelToString(1))
             levelCorrectOption = "соответствует";
@@ -29,14 +31,14 @@ class DeviceCheckTask extends TaskBase {
                 case DeviceTypeEnum.MOTOR:
                 case DeviceTypeEnum.APPARATE_FIXED:
                 case DeviceTypeEnum.LAMP_FIXED:
-                    if (classZone == "В-I")
+                    if (classZone == "1а" || classZone == "1г")
                         levelCorrectOption = "не соответствует";
                     else
                         levelCorrectOption = "соответствует";
                     break;
                 case DeviceTypeEnum.APPARATE_MOBILE:
                 case DeviceTypeEnum.LAMP_MOBILE:
-                    if (classZone == "В-I" || classZone == "В-Iа")
+                    if (classZone == "1а" || classZone == "1г" || classZone == "2а")
                         levelCorrectOption = "не соответствует";
                     else
                         levelCorrectOption = "соответствует";
@@ -72,7 +74,7 @@ class DeviceCheckTask extends TaskBase {
         div.appendChild(caption);
 
         const pClassZone = document.createElement("p");
-        pClassZone.innerText = `Класс зоны: ${this.classZone}.`;
+        pClassZone.innerText = `Класс зоны по СП 423: ${this.classZone}.`;
         div.appendChild(pClassZone);
 
         const pCatAndGroup = document.createElement("p");
