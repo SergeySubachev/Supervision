@@ -65,6 +65,15 @@ function btnNextClick() {
         case StateEnum.EXERCISE:
             const task = exercise.GetCurrentTask();
             if (task.IsComplete()) {
+                //обучающий режим: дальше только при правильных ответах
+                if (IsTrainerMode()) {
+                    let isAllCorrect = true;
+                    for (const test of task.tests) {
+                        test.Highlight();
+                        if (test.GetResult() != 1) isAllCorrect = false;
+                    }
+                    if (!isAllCorrect) break;
+                }
                 if (exercise.Next()) {
                     divExercise.innerHTML = "";
                     divExercise.appendChild(exercise.GetCurrentTask().GetHtmlElement());
@@ -85,10 +94,22 @@ function btnNextClick() {
     }
 }
 
-function ShowResult() {    
+function IsTrainerMode() {
+    return document.getElementById("radioTrainerMode").checked;
+}
+
+function ShowResult() {
     const caption = document.createElement("h3");
     caption.innerText = exercise.caption;
     divResult.appendChild(caption);
+
+    //в обучающем режиме все задачи решены правильно, итоги не нужны
+    if (IsTrainerMode()) {
+        const pDone = document.createElement("p");
+        pDone.innerText = "Задание выполнено.";
+        divResult.appendChild(pDone);
+        return;
+    }
 
     const count = document.createElement("p");
     count.innerText = `Количество вопросов: ${exercise.tasks.length}.`;
